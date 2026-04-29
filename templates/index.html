@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能电商比价系统 - Smart Price Comparison</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect fill='%23667eea' width='32' height='32' rx='8'/%3E%3Ctext fill='white' font-family='sans-serif' font-size='18' font-weight='bold' x='8' y='22'%3E💰%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🛒 智能电商比价系统</h1>
+            <p>上传商品图片，自动识别并对比淘宝、天猫、京东、拼多多价格</p>
+        </header>
+
+        <section class="section">
+            <h2 class="section-title">上传商品图片</h2>
+            <div class="upload-area" id="upload-area">
+                <input type="file" id="file-input" accept="image/png,image/jpeg,image/jpg,image/gif,image/bmp">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">点击或拖拽图片到此处上传</div>
+                <div class="upload-hint">支持 PNG、JPG、GIF、BMP 格式，最大 16MB</div>
+                <button class="upload-btn" id="upload-btn">选择图片</button>
+            </div>
+            
+            <div class="loading" id="upload-loading">
+                <div class="spinner"></div>
+                <p>正在识别图片并搜索比价，请稍候...</p>
+            </div>
+        </section>
+
+        <section class="section hidden" id="quick-search-section">
+            <h2 class="section-title">快速搜索</h2>
+            <div class="search-section">
+                <div class="search-input-group">
+                    <label>或直接输入商品名称搜索</label>
+                    <input type="text" id="text-search-input" placeholder="例如：iPhone 15、华为Mate 60...">
+                </div>
+                <button class="search-btn" id="text-search-btn" style="background: #1890ff;">
+                    🔍 搜索比价
+                </button>
+            </div>
+            
+            <div class="loading" id="search-loading">
+                <div class="spinner"></div>
+                <p>正在搜索各大电商平台，请稍候...</p>
+            </div>
+        </section>
+
+        <section class="section hidden" id="results-section">
+            <h2 class="section-title">比价结果 <span id="query-display" style="color: #1890ff; font-weight: normal;"></span></h2>
+            <p style="color: #666; margin-bottom: 16px; font-size: 0.875rem;">
+                💡 结果按价格从低到高排序，点击「前往购买」跳转到对应平台
+            </p>
+            
+            <div id="stats-container">
+            </div>
+            
+            <div id="platform-stats-container">
+            </div>
+            
+            <h3 style="margin: 20px 0 16px; color: #333; font-size: 1rem;">商品列表（按价格排序）</h3>
+            <div class="products-container" id="products-container">
+            </div>
+        </section>
+
+        <footer class="footer">
+            <p>智能电商比价系统 | 支持淘宝、天猫、京东、拼多多</p>
+            <p style="margin-top: 8px; font-size: 0.75rem;">
+                ⚠️ 说明：当前演示版本使用模拟数据，真实数据需要配置各平台API或爬虫接口
+            </p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
