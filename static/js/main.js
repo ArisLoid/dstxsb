@@ -11,8 +11,6 @@ const App = {
         const uploadArea = document.getElementById('upload-area');
         const fileInput = document.getElementById('file-input');
         const uploadBtn = document.getElementById('upload-btn');
-        const searchBtn = document.getElementById('search-btn');
-        const searchInput = document.getElementById('search-input');
         const textSearchBtn = document.getElementById('text-search-btn');
         const textSearchInput = document.getElementById('text-search-input');
         
@@ -53,26 +51,6 @@ const App = {
             });
         }
         
-        if (searchBtn) {
-            searchBtn.addEventListener('click', () => {
-                const query = searchInput.value.trim();
-                if (query) {
-                    this.searchProducts(query);
-                }
-            });
-        }
-        
-        if (searchInput) {
-            searchInput.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') {
-                    const query = searchInput.value.trim();
-                    if (query) {
-                        this.searchProducts(query);
-                    }
-                }
-            });
-        }
-        
         if (textSearchBtn) {
             textSearchBtn.addEventListener('click', () => {
                 const text = textSearchInput.value.trim();
@@ -96,12 +74,8 @@ const App = {
     
     hideAllSections() {
         const sections = [
-            'image-info-section',
-            'preprocessed-section',
-            'ocr-section',
-            'product-info-section',
-            'search-section',
-            'results-section'
+            'results-section',
+            'quick-search-section'
         ];
         
         sections.forEach(id => {
@@ -125,12 +99,14 @@ const App = {
         }
         
         this.showLoading('upload-loading');
+        this.hideSection('results-section');
+        this.hideSection('quick-search-section');
         
         const formData = new FormData();
         formData.append('image', file);
         
         try {
-            const response = await fetch('/upload', {
+            const response = await fetch('/process-image', {
                 method: 'POST',
                 body: formData
             });
@@ -141,250 +117,13 @@ const App = {
             
             if (result.success) {
                 this.currentData = result;
-                this.displayUploadResult(result);
-            } else {
-                this.showError(result.error || '上传失败');
-            }
-        } catch (error) {
-            this.hideLoading('upload-loading');
-            this.showError('网络错误，请稍后重试');
-            console.error(error);
-        }
-    },
-    
-    displayUploadResult(data) {
-        this.showSection('image-info-section');
-        this.showSection('preprocessed-section');
-        this.showSection('ocr-section');
-        this.showSection('product-info-section');
-        this.showSection('search-section');
-        
-        if (data.original_image) {
-            const originalImg = document.getElementById('original-image');
-            if (originalImg) {
-                originalImg.src = data.original_image;
-            }
-        }
-        
-        if (data.preprocessed_image) {
-            const preprocessedImg = document.getElementById('preprocessed-image');
-            if (preprocessedImg) {
-                preprocessedImg.src = data.preprocessed_image;
-            }
-        }
-        
-        if (data.ocr_image) {
-            const ocrImg = document.getElementById('ocr-image');
-            if (ocrImg) {
-                ocrImg.src = data.ocr_image;
-            }
-        }
-        
-        this.displayImageInfo(data.image_info);
-        this.displayOCRResults(data.ocr_results);
-        this.displayProductInfo(data.product_info, data.search_query);
-        
-        const searchInput = document.getElementById('search-input');
-        if (searchInput && data.search_query) {
-            searchInput.value = data.search_query;
-        }
-    },
-    
-    displayImageInfo(info) {
-        if (!info) return;
-        
-        const infoHtml = `
-            <div class="info-grid">
-                <div class="info-item">
-                    <div class="label">图片宽度</div>
-                    <div class="value">${info.width || '-'} px</div>
-                </div>
-                <div class="info-item">
-                    <div class="label">图片高度</div>
-                    <div class="value">${info.height || '-'} px</div>
-                </div>
-                <div class="info-item">
-                    <div class="label">模糊度评分</div>
-                    <div class="value" style="color: ${info.is_blurry ? '#ff4d4f' : '#52c41a'}">
-                        ${(info.blur_score || 0).toFixed(2)}
-                    </div>
-                </div>
-                <div class="info-item">
-                    <div class="label">噪点评分</div>
-                    <div class="value" style="color: ${info.is_noisy ? '#ff4d4f' : '#52c41a'}">
-                        ${(info.noise_score || 0).toFixed(2)}
-                    </div>
-                </div>
-            </div>
-        `;
-        
-        const container = document.getElementById('image-info-container');
-        if (container) {
-            container.innerHTML = infoHtml;
-        }
-    },
-    
-    displayOCRResults(results) {
-        if (!results || results.length === 0) {
-            const container = document.getElementById('ocr-results-container');
-            if (container) {
-                container.innerHTML = '<div class="no-results"><div class="icon">📝</div><p>未识别到文字</p></div>';
-            }
-            return;
-        }
-        
-        const sortedResults = [...results].sort((a, b) => b.confidence - a.confidence);
-        
-        const resultsHtml = sortedResults.map(result => `
-            <div class="ocr-item">
-                <span class="ocr-text">${this.escapeHtml(result.text)}</span>
-                <span class="ocr-confidence">${(result.confidence * 100).toFixed(1)}%</span>
-            </div>
-        `).join('');
-        
-        const container = document.getElementById('ocr-results-container');
-        if (container) {
-            container.innerHTML = resultsHtml;
-        }
-    },
-    
-    displayProductInfo(info, searchQuery) {
-        if (!info) return;
-        
-        const infoHtml = `
-            <div class="product-info-card">
-                <div class="product-info-header">
-                    <div class="product-info-title">提取的商品信息</div>
-                    <div class="product-info-actions">
-                        <button class="btn-action" onclick="App.searchWithQuery()">使用此关键词搜索</button>
-                    </div>
-                </div>
-                <div class="info-grid">
-                    ${info.brand ? `
-                    <div class="info-item">
-                        <div class="label">品牌</div>
-                        <div class="value">${this.escapeHtml(info.brand)}</div>
-                    </div>
-                    ` : ''}
-                    ${info.model ? `
-                    <div class="info-item">
-                        <div class="label">型号</div>
-                        <div class="value">${this.escapeHtml(info.model)}</div>
-                    </div>
-                    ` : ''}
-                    ${info.product_name ? `
-                    <div class="info-item">
-                        <div class="label">商品名称</div>
-                        <div class="value">${this.escapeHtml(info.product_name)}</div>
-                    </div>
-                    ` : ''}
-                    ${info.price ? `
-                    <div class="info-item">
-                        <div class="label">参考价格</div>
-                        <div class="value" style="color: #ff4d4f">¥${this.escapeHtml(info.price)}</div>
-                    </div>
-                    ` : ''}
-                    ${info.color ? `
-                    <div class="info-item">
-                        <div class="label">颜色</div>
-                        <div class="value">${this.escapeHtml(info.color)}</div>
-                    </div>
-                    ` : ''}
-                    ${info.size ? `
-                    <div class="info-item">
-                        <div class="label">尺寸</div>
-                        <div class="value">${this.escapeHtml(info.size)}</div>
-                    </div>
-                    ` : ''}
-                </div>
-                ${info.specs && Object.keys(info.specs).length > 0 ? `
-                <div style="margin-top: 16px;">
-                    <div style="font-weight: 500; margin-bottom: 8px; color: #666;">规格参数</div>
-                    <div class="info-grid">
-                        ${Object.entries(info.specs).map(([key, value]) => `
-                        <div class="info-item">
-                            <div class="label">${this.formatSpecKey(key)}</div>
-                            <div class="value">${this.escapeHtml(value)}</div>
-                        </div>
-                        `).join('')}
-                    </div>
-                </div>
-                ` : ''}
-                ${info.keywords && info.keywords.length > 0 ? `
-                <div style="margin-top: 16px;">
-                    <div style="font-weight: 500; margin-bottom: 8px; color: #666;">关键词</div>
-                    <div class="keywords-container">
-                        ${info.keywords.map(kw => `
-                        <span class="keyword-tag" onclick="App.searchWithKeyword('${this.escapeHtml(kw)}')">${this.escapeHtml(kw)}</span>
-                        `).join('')}
-                    </div>
-                </div>
-                ` : ''}
-            </div>
-        `;
-        
-        const container = document.getElementById('product-info-container');
-        if (container) {
-            container.innerHTML = infoHtml;
-        }
-    },
-    
-    formatSpecKey(key) {
-        const keyMap = {
-            'memory': '内存',
-            'storage': '存储',
-            'screen_size': '屏幕尺寸',
-            'resolution': '分辨率',
-            'battery': '电池容量',
-            'weight': '重量',
-            'processor': '处理器'
-        };
-        return keyMap[key] || key;
-    },
-    
-    searchWithQuery() {
-        const searchInput = document.getElementById('search-input');
-        if (searchInput && searchInput.value.trim()) {
-            this.searchProducts(searchInput.value.trim());
-        }
-    },
-    
-    searchWithKeyword(keyword) {
-        const searchInput = document.getElementById('search-input');
-        if (searchInput) {
-            searchInput.value = keyword;
-        }
-        this.searchProducts(keyword);
-    },
-    
-    async searchProducts(query, maxResults = 5) {
-        this.showLoading('search-loading');
-        this.hideSection('results-section');
-        
-        try {
-            const response = await fetch('/search', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    query: query,
-                    max_results: maxResults
-                })
-            });
-            
-            const result = await response.json();
-            
-            this.hideLoading('search-loading');
-            
-            if (result.success) {
                 this.products = result.products || [];
                 this.displaySearchResults(result);
             } else {
-                this.showError(result.error || '搜索失败');
+                this.showError(result.error || '处理失败');
             }
         } catch (error) {
-            this.hideLoading('search-loading');
+            this.hideLoading('upload-loading');
             this.showError('网络错误，请稍后重试');
             console.error(error);
         }
@@ -425,6 +164,7 @@ const App = {
     
     displaySearchResults(result) {
         this.showSection('results-section');
+        this.showSection('quick-search-section');
         
         const stats = result.stats || {};
         const products = result.products || [];
@@ -550,7 +290,8 @@ const App = {
         
         const queryDisplay = document.getElementById('query-display');
         if (queryDisplay) {
-            queryDisplay.textContent = `"${result.query || result.search_text || ''}"`;
+            const query = result.query || result.search_query || result.search_text || '';
+            queryDisplay.textContent = query ? `"${query}"` : '';
         }
     },
     
